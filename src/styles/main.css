@@ -317,13 +317,15 @@ html.hex-tex-ready #title-screen::before {
   pointer-events: none;
 }
 
-.title-emblem-svg {
-  width: clamp(250px, 74vw, 390px);
+.title-emblem-img {
+  width: clamp(276px, 84vw, 430px);
   max-width: 100%;
   height: auto;
   display: block;
   margin: 0 auto;
-  filter: drop-shadow(0 12px 26px rgba(4, 8, 20, 0.62));
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 12px 24px rgba(4, 8, 20, 0.62));
 }
 
 .title-bottom-deck {
@@ -1702,8 +1704,8 @@ html.hex-tex-ready #hangar-modal::before {
     margin-top: clamp(2px, 1.2vh, 14px);
   }
 
-  .title-emblem-svg {
-    width: clamp(280px, 34vw, 410px);
+  .title-emblem-img {
+    width: clamp(320px, 38vw, 460px);
   }
 
   .title-bottom-deck {
@@ -1784,8 +1786,8 @@ html.hex-tex-ready #hangar-modal::before {
     margin-top: 2px;
   }
 
-  .title-emblem-svg {
-    width: clamp(210px, 44vw, 300px);
+  .title-emblem-img {
+    width: clamp(224px, 48vw, 320px);
   }
 
   .title-bottom-deck {
