@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  deployments: read
   pages: write
   id-token: write
 
@@ -57,6 +58,32 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Clear stale Pages deployment lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set +e
+          CANCELED=0
+          SHAS=$(gh api "/repos/$REPO/deployments?environment=github-pages&per_page=5" --jq '.[].sha' 2>/dev/null | sort -u)
+          for sha in $SHAS; do
+            [ -z "$sha" ] && continue
+            [ "$sha" = "$CURRENT_SHA" ] && continue
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/$REPO/pages/deployments/$sha/cancel")
+            echo "Cancel stale Pages lock for $sha -> HTTP $CODE"
+            if [ "$CODE" = "204" ]; then
+              CANCELED=1
+            fi
+          done
+          if [ "$CANCELED" = "1" ]; then
+            sleep 3
+          fi
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
