@@ -5,6 +5,7 @@ import path from 'node:path';
 import { SECTOR_CATALOG } from './logic.ts';
 import {
   BACKGROUND_ASSET_CONFIG,
+  resolveBackgroundHorizonRatio,
   resolveBackgroundImageSrc,
   computeHorizonAnchoredCoverRect,
   type BackgroundAssetConfig,
@@ -96,5 +97,36 @@ test('computeHorizonAnchoredCoverRect covers 9:16, 1:1, and 16:9 and aligns hori
 
     const actualHorizonY = rect.dy + rect.dh * ratio;
     assert.ok(Math.abs(actualHorizonY - horizonY) < 1e-3, `${vp.name}: horizon anchored exactly`);
+  }
+});
+
+test('resolveBackgroundHorizonRatio returns calibrated per-sector ratios and aligns horizon rects cleanly', () => {
+  assert.equal(resolveBackgroundHorizonRatio('helios'), 0.355);
+  assert.equal(resolveBackgroundHorizonRatio('valkyrie'), 0.388);
+  assert.equal(resolveBackgroundHorizonRatio('foundry'), 0.395);
+  assert.equal(resolveBackgroundHorizonRatio('aether'), 0.39);
+  assert.equal(resolveBackgroundHorizonRatio('zenith'), 0.405);
+  assert.equal(resolveBackgroundHorizonRatio('unknown'), BACKGROUND_ASSET_CONFIG.imageHorizonRatio);
+
+  const customCfg: BackgroundAssetConfig = {
+    ...BACKGROUND_ASSET_CONFIG,
+    imageHorizonRatio: 0.36,
+    sectorHorizonRatio: { valkyrie: 0.41 },
+  };
+  assert.equal(resolveBackgroundHorizonRatio('valkyrie', customCfg), 0.41);
+  assert.equal(resolveBackgroundHorizonRatio('helios', customCfg), 0.36);
+
+  for (const sec of SECTOR_CATALOG) {
+    const ratio = resolveBackgroundHorizonRatio(sec.id);
+    for (const vp of [
+      { w: 390, h: 844 },
+      { w: 600, h: 600 },
+      { w: 1280, h: 720 },
+    ]) {
+      const horizonY = vp.h * 0.285;
+      const rect = computeHorizonAnchoredCoverRect(1080, 1920, vp.w, vp.h, horizonY, ratio, 18, 0);
+      const actualY = rect.dy + rect.dh * ratio;
+      assert.ok(Math.abs(actualY - horizonY) < 1e-3, `${sec.id} aligns horizon cleanly at ${vp.w}x${vp.h}`);
+    }
   }
 });

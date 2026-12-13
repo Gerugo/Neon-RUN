@@ -18,6 +18,8 @@ export interface BackgroundAssetConfig {
   sectorImageSrc: Partial<Record<SectorBackgroundId, string | null>>;
   /** Posición vertical relativa del horizonte en la imagen fuente (0 = techo, 1 = suelo). */
   imageHorizonRatio: number;
+  /** Calibración opcional de horizonte por sector para encajar soles/crestas con exactitud en el punto de fuga. */
+  sectorHorizonRatio?: Partial<Record<SectorBackgroundId, number>>;
   /** Nivel de oscurecimiento atmosférico [0..0.85] para proteger legibilidad de entidades y HUD. */
   darkenOverlayAlpha: number;
   /** Nivel de desaturación sutil [0..1] aplicado a la imagen de fondo (0 = intacta, 1 = gris). */
@@ -43,6 +45,13 @@ export const BACKGROUND_ASSET_CONFIG: BackgroundAssetConfig = {
     zenith: './backgrounds/zenith-citadel.webp',
   },
   imageHorizonRatio: 0.355,
+  sectorHorizonRatio: {
+    helios: 0.355,
+    valkyrie: 0.388,
+    foundry: 0.395,
+    aether: 0.39,
+    zenith: 0.405,
+  },
   darkenOverlayAlpha: 0.24,
   desaturateAmount: 0.08,
   parallaxStrength: 0.06,
@@ -70,6 +79,23 @@ export function resolveBackgroundImageSrc(
     return config.defaultImageSrc.trim();
   }
   return null;
+}
+
+/**
+ * Devuelve la proporción vertical calibrada del horizonte para un sector dado.
+ */
+export function resolveBackgroundHorizonRatio(
+  sectorId?: string | null,
+  config: BackgroundAssetConfig = BACKGROUND_ASSET_CONFIG
+): number {
+  if (sectorId && config?.sectorHorizonRatio && Object.prototype.hasOwnProperty.call(config.sectorHorizonRatio, sectorId)) {
+    const custom = config.sectorHorizonRatio[sectorId as SectorBackgroundId];
+    if (typeof custom === 'number' && Number.isFinite(custom)) {
+      return Math.min(0.85, Math.max(0.15, custom));
+    }
+  }
+  const fallback = config?.imageHorizonRatio ?? 0.355;
+  return Math.min(0.85, Math.max(0.15, fallback));
 }
 
 /**
@@ -124,6 +150,7 @@ declare global {
     NeonRunBackground?: {
       config: BackgroundAssetConfig;
       resolveBackgroundImageSrc: typeof resolveBackgroundImageSrc;
+      resolveBackgroundHorizonRatio: typeof resolveBackgroundHorizonRatio;
       computeHorizonAnchoredCoverRect: typeof computeHorizonAnchoredCoverRect;
     };
   }
@@ -133,6 +160,7 @@ if (typeof window !== 'undefined') {
   window.NeonRunBackground = {
     config: BACKGROUND_ASSET_CONFIG,
     resolveBackgroundImageSrc,
+    resolveBackgroundHorizonRatio,
     computeHorizonAnchoredCoverRect,
   };
   window.dispatchEvent(new CustomEvent('neonrun-bg-ready'));

@@ -17,6 +17,7 @@ import type {
 import {
   BACKGROUND_ASSET_CONFIG,
   computeHorizonAnchoredCoverRect,
+  resolveBackgroundHorizonRatio,
   resolveBackgroundImageSrc,
 } from './backgroundConfig.ts';
 import {
@@ -3518,7 +3519,7 @@ interface CachedImageEntry {
       viewW,
       viewH,
       horizonY,
-      cfg.imageHorizonRatio,
+      resolveBackgroundHorizonRatio(sec.id, cfg),
       bleed,
       parallaxOffsetX
     );
