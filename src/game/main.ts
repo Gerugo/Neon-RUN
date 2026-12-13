@@ -254,6 +254,14 @@ interface CachedImageEntry {
   const summaryModal = document.getElementById('summary-modal') as HTMLElement;
   const lowHpVignette = document.getElementById('low-hp-vignette') as HTMLElement;
   const fxFlashOverlay = document.getElementById('fx-flash-overlay') as HTMLElement;
+  const loadingScreen = document.getElementById('loading-screen') as HTMLElement | null;
+  const loadingVideo = document.getElementById('loading-video') as HTMLVideoElement | null;
+  const loadingStatusLabel = document.getElementById('loading-status-label') as HTMLElement | null;
+  const loadingProgressTrack = document.getElementById('loading-progress-track') as HTMLElement | null;
+  const loadingProgressFill = document.getElementById('loading-progress-fill') as HTMLElement | null;
+  const btnLoadingSound = document.getElementById('btn-loading-sound') as HTMLButtonElement | null;
+  const btnLoadingSkip = document.getElementById('btn-loading-skip') as HTMLButtonElement | null;
+  const lblLoadingSkip = document.getElementById('lbl-loading-skip') as HTMLElement | null;
 
   const titleCreditsVal = document.getElementById('title-credits-val') as HTMLElement;
   const titleBestLabel = document.getElementById('title-best-label') as HTMLElement;
@@ -547,6 +555,9 @@ interface CachedImageEntry {
       padConnected: 'Mando listo',
       volMusic: 'MÚSICA',
       volSfx: 'EFECTOS',
+      loadingSystems: 'CARGANDO SISTEMAS...',
+      loadingReady: 'LISTO PARA DESPEGAR',
+      skipIntro: 'SALTAR',
     },
     en: {
       start: 'START RUN',
@@ -591,6 +602,9 @@ interface CachedImageEntry {
       padConnected: 'Gamepad Ready',
       volMusic: 'MUSIC',
       volSfx: 'SFX',
+      loadingSystems: 'LOADING SYSTEMS...',
+      loadingReady: 'READY FOR LAUNCH',
+      skipIntro: 'SKIP',
     },
   } as const;
 
@@ -617,6 +631,12 @@ interface CachedImageEntry {
   let hangarShipIdx = 0;
   let pausedFrameDirty = false;
   let lastModalFocusTrigger: Element | null = null;
+  let loadingActive = false;
+  let loadingAssetsWarm = false;
+  let loadingLastPctInt = -1;
+  let loadingFailSafeTimer: number | null = null;
+  let loadingStallTimer: number | null = null;
+  let loadingExitTimer: number | null = null;
 
   let hangarPreviewW = 320;
   let hangarPreviewH = 152;
@@ -910,7 +930,7 @@ interface CachedImageEntry {
   const input = createInputController(canvas, {
     isPlaying: () => gameState === 'playing',
     canAcceptRunActions: () => gameState === 'playing' || gameState === 'paused',
-    isModalOpen: () => hangarOpen || gameState === 'paused',
+    isModalOpen: () => loadingActive || hangarOpen || gameState === 'paused',
     getPlayerX: () => player.x,
     getRunnerHalfWidth: () => Logic.RUNNER_HALF_WIDTH - 16,
     getViewportWidth: () => viewW,
@@ -921,6 +941,10 @@ interface CachedImageEntry {
       else if (gameState === 'paused') resumeGame();
     },
     onCloseTopModal: () => {
+      if (loadingActive) {
+        dismissLoadingScreen();
+        return;
+      }
       if (hangarOpen) closeHangar();
       else if (gameState === 'paused') resumeGame();
     },
@@ -1697,7 +1721,7 @@ interface CachedImageEntry {
   // CORE RUNNER SIMULATION & STATE TRANSITIONS
   // =====================================================================
   function syncModalInertAndFocus(focusTarget: HTMLElement | null) {
-    const anyModal = hangarOpen || gameState === 'paused' || gameState === 'gameover';
+    const anyModal = loadingActive || hangarOpen || gameState === 'paused' || gameState === 'gameover';
     titleScreen.inert = anyModal || gameState !== 'title';
     hudLayer.inert = anyModal || (gameState !== 'playing' && gameState !== 'paused');
     if (focusTarget && typeof focusTarget.focus === 'function') {
@@ -5388,6 +5412,13 @@ interface CachedImageEntry {
     (document.getElementById('lbl-sum-dist') as HTMLElement).textContent = tr('dist');
     (document.getElementById('lbl-sum-kills') as HTMLElement).textContent = tr('kills');
     (document.getElementById('lbl-sum-credits') as HTMLElement).textContent = tr('credits');
+    if (loadingScreen) loadingScreen.setAttribute('aria-label', isEn ? 'Loading screen' : 'Pantalla de carga');
+    if (loadingProgressTrack) loadingProgressTrack.setAttribute('aria-label', isEn ? 'Loading progress' : 'Progreso de carga');
+    if (lblLoadingSkip) lblLoadingSkip.textContent = tr('skipIntro');
+    if (loadingStatusLabel) {
+      loadingStatusLabel.textContent = loadingAssetsWarm ? tr('loadingReady') : tr('loadingSystems');
+    }
+    syncLoadingSoundUI();
     lastSynergyHash = '';
     syncGraphicsUI();
     syncAudioMixerUI();
@@ -5591,6 +5622,21 @@ interface CachedImageEntry {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (loadingActive) {
+      if (e.code === 'Escape' && !e.repeat) {
+        e.preventDefault();
+        dismissLoadingScreen();
+      } else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) {
+        if (document.activeElement !== btnLoadingSound) {
+          e.preventDefault();
+          dismissLoadingScreen();
+        }
+      } else if (e.code === 'KeyM' && !e.repeat) {
+        e.preventDefault();
+        toggleLoadingVideoSound();
+      }
+      return;
+    }
     if (e.code === 'KeyM' && !e.repeat) {
       toggleMute();
     } else if (gameState === 'title' && !hangarOpen && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) {
@@ -5758,6 +5804,7 @@ interface CachedImageEntry {
       stepSimulation(rawDt);
       if (!hangarOpen) renderWorld();
     }
+    if (loadingActive) updateLoadingProgress();
 
     if (!ytState.firstFrameSent) {
       ytState.firstFrameSent = true;
@@ -5776,6 +5823,150 @@ interface CachedImageEntry {
     }
 
     requestAnimationFrame(frame);
+  }
+
+  function syncLoadingSoundUI() {
+    if (!btnLoadingSound) return;
+    const soundOn = Boolean(loadingVideo && !loadingVideo.muted);
+    const isEn = saveState.language === 'en';
+    btnLoadingSound.classList.toggle('sound-on', soundOn);
+    btnLoadingSound.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    btnLoadingSound.setAttribute('aria-label', isEn ? 'Intro audio' : 'Audio de intro');
+  }
+
+  function toggleLoadingVideoSound() {
+    if (!loadingVideo) return;
+    loadingVideo.muted = !loadingVideo.muted;
+    if (!loadingVideo.muted) {
+      loadingVideo.play().catch(() => {});
+    }
+    syncLoadingSoundUI();
+  }
+
+  function updateLoadingProgress() {
+    if (!loadingVideo) return;
+    const dur = Number.isFinite(loadingVideo.duration) && loadingVideo.duration > 0 ? loadingVideo.duration : 8;
+    const pct = Math.max(0, Math.min(1, loadingVideo.currentTime / dur));
+    if (loadingProgressFill) {
+      loadingProgressFill.style.transform = `scaleX(${pct.toFixed(3)})`;
+    }
+    const pctInt = Math.round(pct * 100);
+    if (loadingProgressTrack && loadingLastPctInt !== pctInt) {
+      loadingLastPctInt = pctInt;
+      loadingProgressTrack.setAttribute('aria-valuenow', String(pctInt));
+    }
+    if (!loadingAssetsWarm && ytState.firstFrameSent && loadingVideo.currentTime >= 1.2) {
+      loadingAssetsWarm = true;
+      if (loadingStatusLabel) loadingStatusLabel.textContent = tr('loadingReady');
+    }
+  }
+
+  function clearLoadingTimers() {
+    if (loadingFailSafeTimer !== null) {
+      window.clearTimeout(loadingFailSafeTimer);
+      loadingFailSafeTimer = null;
+    }
+    if (loadingStallTimer !== null) {
+      window.clearTimeout(loadingStallTimer);
+      loadingStallTimer = null;
+    }
+    if (loadingExitTimer !== null) {
+      window.clearTimeout(loadingExitTimer);
+      loadingExitTimer = null;
+    }
+  }
+
+  function dismissLoadingScreen(immediate = false) {
+    if (!loadingActive && (!loadingScreen || loadingScreen.classList.contains('hidden'))) return;
+    loadingActive = false;
+    clearLoadingTimers();
+    if (loadingVideo) {
+      try {
+        loadingVideo.pause();
+      } catch {}
+    }
+    if (document.activeElement && loadingScreen && loadingScreen.contains(document.activeElement)) {
+      try {
+        (document.activeElement as HTMLElement).blur();
+      } catch {}
+    }
+    syncModalInertAndFocus(null);
+    if (!loadingScreen) return;
+    const skipAnim = immediate || Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    if (skipAnim) {
+      loadingScreen.classList.add('hidden');
+      loadingScreen.classList.remove('is-exiting');
+      return;
+    }
+    loadingScreen.classList.add('is-exiting');
+    loadingExitTimer = window.setTimeout(() => {
+      loadingExitTimer = null;
+      if (loadingScreen) {
+        loadingScreen.classList.add('hidden');
+        loadingScreen.classList.remove('is-exiting');
+      }
+    }, 400);
+  }
+
+  function initLoadingScreen(skipImmediately: boolean) {
+    if (skipImmediately || !loadingScreen || !loadingVideo) {
+      dismissLoadingScreen(true);
+      return;
+    }
+    loadingActive = true;
+    loadingAssetsWarm = false;
+    loadingLastPctInt = -1;
+    clearLoadingTimers();
+
+    if (btnLoadingSkip) {
+      btnLoadingSkip.addEventListener('click', () => dismissLoadingScreen());
+    }
+    if (btnLoadingSound) {
+      btnLoadingSound.addEventListener('click', toggleLoadingVideoSound);
+    }
+
+    loadingVideo.muted = true;
+    try {
+      loadingVideo.currentTime = 0;
+    } catch {}
+    syncLoadingSoundUI();
+    updateLoadingProgress();
+    syncModalInertAndFocus(btnLoadingSkip);
+
+    loadingVideo.addEventListener('ended', () => dismissLoadingScreen());
+    loadingVideo.addEventListener('error', () => dismissLoadingScreen());
+    loadingVideo.addEventListener('timeupdate', updateLoadingProgress);
+    loadingVideo.addEventListener('playing', () => {
+      if (loadingStallTimer !== null) {
+        window.clearTimeout(loadingStallTimer);
+        loadingStallTimer = null;
+      }
+    });
+
+    const playPromise = loadingVideo.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        loadingVideo.muted = true;
+        syncLoadingSoundUI();
+        const retry = loadingVideo.play();
+        if (retry && typeof retry.catch === 'function') {
+          retry.catch(() => dismissLoadingScreen());
+        }
+      });
+    }
+
+    loadingStallTimer = window.setTimeout(() => {
+      loadingStallTimer = null;
+      if (!loadingActive || !loadingVideo) return;
+      if (loadingVideo.readyState < 2 || (loadingVideo.paused && loadingVideo.currentTime === 0)) {
+        dismissLoadingScreen();
+      }
+    }, 4500);
+
+    loadingFailSafeTimer = window.setTimeout(() => {
+      loadingFailSafeTimer = null;
+      if (loadingActive) dismissLoadingScreen();
+    }, 11500);
   }
 
   function preloadHexHiveTexture() {
@@ -5805,10 +5996,13 @@ interface CachedImageEntry {
   applyLocalization();
 
   const params = new URLSearchParams(window.location.search);
+  const skipIntro = params.get('autostart') === '1' || params.get('skipintro') === '1';
   if (params.get('autostart') === '1') {
+    dismissLoadingScreen(true);
     startRun();
   } else {
     setGameState('title');
+    initLoadingScreen(skipIntro);
   }
   requestAnimationFrame(frame);
   setTimeout(preloadHexHiveTexture, 0);
