@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "npm install & dev",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm.cmd install; npm.cmd run dev"
+    }
+  ]
+}

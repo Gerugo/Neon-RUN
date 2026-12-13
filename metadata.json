@@ -1,0 +1,6 @@
+{
+  "name": "NEON RUN SURVIVOR",
+  "description": "3rd-person aerospace endless/campaign runner with WebGL2 HDR Dual Kawase Bloom, Radiance Cascades 2D Global Illumination, AgX tone mapping, tactical gates, hangar ship variants, and YouTube Playables SDK v1 support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1020" />
+  <title>NEON RUN SURVIVOR</title>
+  <meta name="description" content="Auto-runner espacial en tercera persona: esquiva barreras y minas, atraviesa portales tácticos, derriba escuadrones enemigos y vence al Jefe de Sector." />
+  <meta property="og:title" content="NEON RUN SURVIVOR" />
+  <meta property="og:description" content="Auto-runner espacial en tercera persona con portales tácticos, naves 3D y combates contra jefes." />
+  <!-- YouTube Playables SDK v1 MUST load before any game code -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="./src/styles/main.css" />
+</head>
+<body data-state="title">
+  <main id="game-shell" aria-label="Neon Run Survivor">
+    <canvas id="game-canvas" data-testid="runner-canvas" aria-label="Campo de vuelo 3D Neon Run Survivor"></canvas>
+    <canvas id="gl-canvas" class="hidden" aria-hidden="true"></canvas>
+    <div id="low-hp-vignette" aria-hidden="true"></div>
+    <div id="fx-flash-overlay" aria-hidden="true"></div>
+
+    <!-- TITLE SCREEN OVERLAY (LIVE 3RD-PERSON SKYWAY FLYOVER BEHIND) -->
+    <section id="title-screen" class="overlay-layer" aria-label="Pantalla principal">
+      <div class="title-top-row">
+        <div class="title-meta-strip tabular">
+          <span class="meta-item">
+            <svg class="meta-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <polygon points="10,2 17,6.5 17,13.5 10,18 3,13.5 3,6.5" stroke="#FFB703" stroke-width="1.8" fill="rgba(255,183,3,0.18)"/>
+              <circle cx="10" cy="10" r="2.4" fill="#FFD166"/>
+            </svg>
+            <span id="title-credits-label">CR</span>
+            <span id="title-credits-val" class="title-meta-val">0</span>
+          </span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span class="meta-item">
+            <svg class="meta-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M6 3h8v4a4 4 0 0 1-8 0V3z" stroke="#2CE6C1" stroke-width="1.7" fill="rgba(44,230,193,0.15)"/>
+              <path d="M10 11v4M7 17h6" stroke="#2CE6C1" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span id="title-best-label">BEST</span>
+            <span id="title-best-val" class="title-meta-val">0</span>
+          </span>
+        </div>
+        <div class="title-util-group">
+          <button id="btn-lang" class="icon-btn" type="button" aria-label="Cambiar idioma">ES</button>
+          <button id="btn-title-mute" class="icon-btn" type="button" aria-label="Silenciar sonido">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path class="audio-wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-emblem-wrap">
+        <svg class="title-emblem-svg" viewBox="0 0 380 116" role="img" aria-label="NEON RUN SURVIVOR">
+          <defs>
+            <linearGradient id="sunEmblemGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFF9E8" />
+              <stop offset="48%" stop-color="#FFD166" />
+              <stop offset="100%" stop-color="#FF5D32" />
+            </linearGradient>
+            <linearGradient id="wingAccentGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#FF5D32" />
+              <stop offset="100%" stop-color="#FFB703" />
+            </linearGradient>
+          </defs>
+          <polygon points="18,46 70,46 61,53 9,53" fill="url(#wingAccentGrad)" />
+          <polygon points="362,46 310,46 319,53 371,53" fill="url(#wingAccentGrad)" />
+          <polygon points="34,58 68,58 62,63 28,63" fill="#2CE6C1" opacity="0.88" />
+          <polygon points="346,58 312,58 318,63 352,63" fill="#2CE6C1" opacity="0.88" />
+          <path d="M90 17 H290" fill="none" stroke="rgba(214,232,255,0.34)" stroke-width="1.4" stroke-linecap="round" />
+          <text x="190" y="64" text-anchor="middle" font-family="'Barlow Condensed','DIN Condensed','Avenir Next Condensed',sans-serif" font-size="50" font-weight="900" letter-spacing="3.5" fill="#0B1020" stroke="#0B1020" stroke-width="8" stroke-linejoin="round" paint-order="stroke fill">NEON RUN</text>
+          <text x="190" y="64" text-anchor="middle" font-family="'Barlow Condensed','DIN Condensed','Avenir Next Condensed',sans-serif" font-size="50" font-weight="900" letter-spacing="3.5" fill="url(#sunEmblemGrad)">NEON RUN</text>
+          <rect x="106" y="77" width="168" height="24" rx="12" fill="rgba(13,21,40,0.92)" stroke="rgba(44,230,193,0.65)" stroke-width="1.3" />
+          <text x="190" y="93.5" text-anchor="middle" font-family="'SF Mono','JetBrains Mono',ui-monospace,monospace" font-size="12.5" font-weight="800" letter-spacing="5" fill="#F4F7FC">SURVIVOR</text>
+        </svg>
+      </div>
+
+      <div class="title-bottom-deck">
+        <div class="sector-card-head">
+          <div class="sector-caption">
+            <strong id="sector-name-label">S1 · HELIOS SKYWAY</strong>
+          </div>
+          <span id="sector-boss-label" class="sector-boss-pill tabular">BOSS: HELIOS WARDEN</span>
+        </div>
+        <div id="sector-selector" class="sector-strip" role="group" aria-label="Selector de sector">
+          <button class="sector-btn active" type="button" data-sector="1">S1</button>
+          <button class="sector-btn" type="button" data-sector="2">S2</button>
+          <button class="sector-btn" type="button" data-sector="3">S3</button>
+          <button class="sector-btn" type="button" data-sector="4">S4</button>
+          <button class="sector-btn" type="button" data-sector="5">S5</button>
+          <button class="sector-btn" type="button" data-sector="0">∞</button>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary" type="button" data-start="true">
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M5 3.6a1 1 0 0 1 1.52-.85l10.2 6.4a1 1 0 0 1 0 1.7l-10.2 6.4A1 1 0 0 1 5 16.4V3.6z"/>
+            </svg>
+            <span id="lbl-start">INICIAR RUN</span>
+          </button>
+          <button id="btn-hangar" class="btn-secondary" type="button">
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2.5L16.5 14H12.5L10 17.5L7.5 14H3.5L10 2.5z"/>
+            </svg>
+            <span id="lbl-hangar">HANGAR</span>
+          </button>
+        </div>
+        <div id="title-hint" class="control-chips" aria-label="Controles">
+          <span class="control-chip"><span id="hint-key-move" class="chip-key">A/D · DRAG</span> <span id="hint-txt-move">Mover</span></span>
+          <span class="control-chip"><span class="chip-key">SHIFT</span> <span id="hint-txt-dash">Dash</span></span>
+          <span class="control-chip"><span class="chip-key">E</span> <span id="hint-txt-od">Overdrive</span></span>
+          <span id="gamepad-chip" class="control-chip gamepad-chip hidden"><span class="chip-key">PAD</span> <span id="hint-txt-pad">Conectado</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-GAME HUD OVERLAY -->
+    <section id="hud-layer" class="overlay-layer hidden" aria-label="Indicadores de vuelo">
+      <div class="hud-top-cluster">
+        <div class="hud-top-row">
+          <div id="hud-vitality-card" class="hud-vitality">
+            <div class="hud-metric-line">
+              <span id="hud-score" class="hud-score-num tabular">0</span>
+              <span id="hud-combo" class="hud-combo">x2 · 2</span>
+            </div>
+            <div id="hud-hull-track" class="hull-track" role="progressbar" aria-label="Integridad del casco" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="hud-hull-ghost" class="hull-ghost"></div>
+              <div id="hud-hull-fill" class="hull-fill"></div>
+              <div id="hud-shield-fill" class="shield-fill" style="transform: scaleX(0);"></div>
+            </div>
+            <div class="hull-readout tabular">
+              <span id="hud-hp-text">100/100</span>
+              <span id="hud-kills-text">0 BAJAS</span>
+            </div>
+            <div id="hud-synergy-bar" class="hud-synergy-bar" aria-label="Sinergias activas"></div>
+          </div>
+
+          <div class="hud-right-tools">
+            <button id="btn-hud-mute" class="icon-btn" type="button" tabindex="-1" aria-label="Silenciar sonido">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                <path class="audio-wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"></path>
+              </svg>
+            </button>
+            <button id="btn-hud-pause" class="icon-btn" type="button" tabindex="-1" aria-label="Pausar partida">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4.5" height="16" rx="2"></rect>
+                <rect x="13.5" y="4" width="4.5" height="16" rx="2"></rect>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="hud-route-strip" class="route-strip" role="progressbar" aria-label="Progreso hacia el Jefe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="hud-route-label" class="route-label">S1 · 0%</span>
+          <div class="route-rail">
+            <div id="hud-route-fill" class="route-fill"></div>
+          </div>
+          <span id="hud-route-end" class="route-boss-tag">BOSS</span>
+        </div>
+
+        <div id="boss-hud" class="hidden" aria-label="Barra de vida del jefe">
+          <div class="boss-hud-head">
+            <span id="boss-name-text">HELIOS WARDEN</span>
+            <span id="boss-phase-text" class="tabular">PHASE 1</span>
+          </div>
+          <div class="boss-hp-track">
+            <div id="boss-hp-fill" class="boss-hp-fill"></div>
+          </div>
+        </div>
+
+        <div id="run-toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="hud-bottom-bar">
+        <button id="btn-overdrive" class="action-pad" type="button" tabindex="-1" disabled aria-label="Activar Overdrive (Tecla E)">
+          <div class="action-pad-row">
+            <span class="action-title-wrap">
+              <svg class="action-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M11.4 2L4.5 11h4.8L8.6 18l6.9-9h-4.8L11.4 2z"/>
+              </svg>
+              <span id="lbl-overdrive">OVERDRIVE</span>
+            </span>
+            <span class="action-key">E</span>
+          </div>
+          <span id="hud-od-pct" class="action-sub tabular">0%</span>
+          <div id="hud-od-fill" class="action-pad-fill" style="transform: scaleX(0);"></div>
+        </button>
+
+        <button id="btn-dash" class="action-pad dash-btn dash-ready" type="button" tabindex="-1" aria-label="Dash evasivo (Tecla Shift)">
+          <div class="action-pad-row">
+            <span class="action-title-wrap">
+              <svg class="action-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5l5 5-5 5M11 5l5 5-5 5"/>
+              </svg>
+              <span id="lbl-dash">DASH</span>
+            </span>
+            <span class="action-key">SHIFT</span>
+          </div>
+          <span id="hud-dash-status" class="action-sub tabular">LISTO</span>
+          <div id="hud-dash-fill" class="action-pad-fill" style="transform: scaleX(1);"></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- HANGAR MODAL -->
+    <div id="hangar-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hangar-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="hangar-title" class="modal-title">HANGAR</h2>
+          <span id="hangar-credits" class="modal-badge tabular">0 CR</span>
+        </div>
+
+        <div id="hangar-preview-wrap">
+          <canvas id="hangar-canvas" aria-label="Vista previa 3D de la nave"></canvas>
+        </div>
+
+        <div class="hangar-ship-nav">
+          <button id="btn-ship-prev" class="icon-btn" type="button" aria-label="Nave anterior">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.5 4.5L7 10l5.5 5.5"/>
+            </svg>
+          </button>
+          <div class="hangar-ship-info">
+            <div id="hangar-ship-name" class="hangar-ship-name">VALKYRIE-01</div>
+            <div id="hangar-ship-desc" class="hangar-ship-desc">Interceptor equilibrado</div>
+            <div id="hangar-ship-od" class="hangar-od-badge">
+              <span id="hangar-od-name" class="hangar-od-title">OVERDRIVE: DESCARGA SOLAR</span>
+              <span id="hangar-od-desc" class="hangar-od-desc">+1 cañón, +45% daño y cadencia</span>
+            </div>
+          </div>
+          <button id="btn-ship-next" class="icon-btn" type="button" aria-label="Nave siguiente">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7.5 4.5L13 10l-5.5 5.5"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-ship-action" class="btn-primary hangar-cta" type="button">EQUIPADA</button>
+
+        <div id="hangar-upgrades" class="upgrade-list"></div>
+
+        <button id="btn-hangar-close" class="btn-secondary hangar-cta" type="button">VOLVER</button>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pause-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="pause-title" class="modal-title">PAUSA</h2>
+          <span id="pause-sector-tag" class="modal-badge tabular">S1</span>
+        </div>
+
+        <div class="gfx-panel" aria-label="Ajustes gráficos">
+          <div class="gfx-header">
+            <span id="lbl-gfx-quality" class="gfx-label">CALIDAD GRÁFICA</span>
+          </div>
+          <div id="gfx-quality-seg" class="gfx-seg" role="radiogroup" aria-label="Nivel de calidad gráfica">
+            <button type="button" role="radio" class="gfx-seg-btn active" data-quality="auto" aria-checked="true">AUTO</button>
+            <button type="button" role="radio" class="gfx-seg-btn" data-quality="high" aria-checked="false">ALTA</button>
+            <button type="button" role="radio" class="gfx-seg-btn" data-quality="medium" aria-checked="false">MEDIA</button>
+            <button type="button" role="radio" class="gfx-seg-btn" data-quality="low" aria-checked="false">BAJA</button>
+          </div>
+          <div class="gfx-toggles">
+            <button id="btn-toggle-bloom" type="button" class="gfx-toggle-btn on" aria-pressed="true">
+              <span id="lbl-gfx-bloom">BLOOM HDR</span>
+              <span id="val-gfx-bloom" class="gfx-pill-state">ON</span>
+            </button>
+            <button id="btn-toggle-gi" type="button" class="gfx-toggle-btn on" aria-pressed="true">
+              <span id="lbl-gfx-gi">GI 2D</span>
+              <span id="val-gfx-gi" class="gfx-pill-state">ON</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="audio-mixer-panel" class="audio-mixer-panel" aria-label="Mezclador de audio">
+          <div class="volume-row">
+            <label id="lbl-vol-music" class="vol-label" for="slider-music-vol">MÚSICA</label>
+            <input id="slider-music-vol" class="vol-slider" type="range" min="0" max="100" value="75" aria-valuetext="75%" />
+            <span id="val-music-vol" class="vol-val">75%</span>
+          </div>
+          <div class="volume-row">
+            <label id="lbl-vol-sfx" class="vol-label" for="slider-sfx-vol">EFECTOS</label>
+            <input id="slider-sfx-vol" class="vol-slider" type="range" min="0" max="100" value="85" aria-valuetext="85%" />
+            <span id="val-sfx-vol" class="vol-val">85%</span>
+          </div>
+        </div>
+
+        <div class="modal-actions stacked">
+          <button id="btn-resume" class="btn-primary" type="button">CONTINUAR</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">REINICIAR</button>
+          <button id="btn-pause-title" class="btn-secondary" type="button">MENÚ PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY MODAL (VICTORY / GAME OVER + MISSION RANK) -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="summary-title" class="modal-title">RUN COMPLETADA</h2>
+          <span id="summary-badge" class="modal-badge tabular">SECTOR 1</span>
+        </div>
+
+        <div class="summary-rank-row">
+          <div id="summary-rank-badge" class="rank-badge rank-A">A</div>
+          <div class="rank-info">
+            <span id="lbl-summary-rank-cap" class="rank-caption">RANGO DE MISIÓN</span>
+            <span id="summary-rank-sub" class="rank-sub">+0 CR Bono de rango</span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <span id="lbl-sum-score" class="stat-cell-label">PUNTUACIÓN</span>
+            <span id="sum-score" class="stat-cell-val">0</span>
+          </div>
+          <div class="stat-cell">
+            <span id="lbl-sum-dist" class="stat-cell-label">DISTANCIA</span>
+            <span id="sum-dist" class="stat-cell-val">0m</span>
+          </div>
+          <div class="stat-cell">
+            <span id="lbl-sum-kills" class="stat-cell-label">BAJAS</span>
+            <span id="sum-kills" class="stat-cell-val">0</span>
+          </div>
+          <div class="stat-cell">
+            <span id="lbl-sum-credits" class="stat-cell-label">CRÉDITOS</span>
+            <span id="sum-credits" class="stat-cell-val gold">+0 CR</span>
+          </div>
+        </div>
+
+        <div id="summary-objectives" class="summary-objectives" aria-label="Objetivos de misión"></div>
+
+        <div class="modal-actions">
+          <button id="btn-summary-retry" class="btn-primary" type="button" data-start="true">REINTENTAR</button>
+          <button id="btn-summary-menu" class="btn-secondary" type="button">MENÚ</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./src/game/main.ts"></script>
+</body>
+</html>
