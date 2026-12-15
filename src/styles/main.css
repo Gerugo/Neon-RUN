@@ -1846,6 +1846,231 @@ html.hex-tex-ready #hangar-modal::before {
   }
 }
 
+/* Compact short viewport modal controls (<= 520px height) */
+@media (max-height: 520px) {
+  .modal-backdrop {
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .modal-card {
+    padding: 12px 14px;
+    gap: 8px;
+    border-radius: var(--radius-lg);
+  }
+
+  .modal-header {
+    padding-bottom: 8px;
+  }
+
+  .modal-title {
+    font-size: 22px;
+  }
+
+  .gfx-panel,
+  .audio-mixer-panel {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .gfx-seg {
+    padding: 3px;
+  }
+
+  .gfx-seg-btn {
+    min-height: 32px;
+    font-size: 10.5px;
+  }
+
+  .gfx-toggle-btn {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+  }
+
+  .volume-row {
+    gap: 8px;
+  }
+
+  .modal-actions {
+    gap: 8px;
+  }
+
+  .modal-actions .btn-primary,
+  .modal-actions .btn-secondary {
+    min-height: 42px;
+    font-size: 16px;
+    padding: 8px 12px;
+  }
+
+  .hangar-cta {
+    min-height: 40px;
+    font-size: 16px;
+    padding: 8px 12px;
+  }
+}
+
+/* Mobile landscape 2-column grids so modals & title fit without clipping/scroll */
+@media (max-height: 520px) and (min-width: 560px) {
+  .title-emblem-img {
+    width: clamp(190px, 30vw, 250px);
+  }
+
+  .title-bottom-deck {
+    padding: 9px 11px;
+    gap: 7px;
+  }
+
+  .title-bottom-deck .btn-primary,
+  .title-bottom-deck .btn-secondary {
+    min-height: 42px;
+    font-size: 17px;
+  }
+
+  .control-chip {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+
+  #pause-modal .modal-card {
+    max-width: min(680px, 94vw);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 9px 12px;
+    align-items: stretch;
+  }
+
+  #pause-modal .modal-header {
+    grid-column: 1 / -1;
+  }
+
+  #pause-modal .gfx-panel {
+    grid-column: 1;
+    justify-content: center;
+  }
+
+  #pause-modal .audio-mixer-panel {
+    grid-column: 2;
+    justify-content: center;
+  }
+
+  #pause-modal .modal-actions.stacked {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  #pause-modal .modal-actions.stacked .btn-primary {
+    flex: 1.2;
+  }
+
+  #pause-modal .modal-actions.stacked .btn-secondary {
+    flex: 1;
+  }
+
+  #summary-modal .modal-card {
+    max-width: min(660px, 94vw);
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 9px 12px;
+    align-items: center;
+  }
+
+  #summary-modal .modal-header {
+    grid-column: 1 / -1;
+  }
+
+  #summary-modal .summary-rank-row {
+    grid-column: 1;
+    padding: 9px 11px;
+  }
+
+  #summary-modal .stat-grid {
+    grid-column: 2;
+    gap: 7px;
+  }
+
+  #summary-modal .stat-cell {
+    padding: 7px 10px;
+    gap: 2px;
+  }
+
+  #summary-modal .stat-cell-val {
+    font-size: 16px;
+  }
+
+  #summary-modal .summary-objectives {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  }
+
+  #summary-modal .modal-actions {
+    grid-column: 1 / -1;
+  }
+
+  #hangar-modal .modal-card {
+    max-width: min(740px, 95vw);
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    grid-template-rows: auto auto auto auto;
+    gap: 8px 14px;
+    align-items: stretch;
+  }
+
+  #hangar-modal .modal-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  #hangar-modal #hangar-preview-wrap {
+    grid-column: 1;
+    grid-row: 2;
+    height: clamp(72px, 22vh, 98px);
+  }
+
+  #hangar-modal .hangar-ship-nav {
+    grid-column: 1;
+    grid-row: 3;
+    gap: 6px;
+  }
+
+  #hangar-modal .hangar-ship-name {
+    font-size: 19px;
+  }
+
+  #hangar-modal .hangar-od-badge {
+    margin-top: 4px;
+    padding: 4px 7px;
+  }
+
+  #hangar-modal #btn-ship-action {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  #hangar-modal #hangar-upgrades {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    max-height: clamp(140px, 50vh, 210px);
+    align-self: stretch;
+  }
+
+  #hangar-modal #btn-hangar-close {
+    grid-column: 2;
+    grid-row: 4;
+  }
+
+  #hangar-modal .upgrade-row {
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  #hangar-modal .btn-compact {
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+}
+
 /* =====================================================================
    INTRO LOADING VIDEO OVERLAY
    ===================================================================== */
